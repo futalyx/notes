@@ -1,0 +1,73 @@
+<%- include('partials/cabecalho') %>
+<section class="conteudo-estreito">
+  <div class="cabecalho-pagina">
+    <div>
+      <a class="voltar" href="<%= nota.id ? `/notas/${nota.id}` : '/' %>">← Voltar</a>
+      <h1><%= nota.id ? 'Editar nota' : 'Nova nota' %></h1>
+    </div>
+  </div>
+
+  <% if (erros.length) { %>
+    <div class="alerta alerta--erro" role="alert">
+      <strong>Não foi possível guardar a nota.</strong>
+      <ul>
+        <% erros.forEach((erro) => { %>
+          <li><%= erro.msg %></li>
+        <% }) %>
+      </ul>
+    </div>
+  <% } %>
+
+  <form
+    class="formulario"
+    method="post"
+    action="<%= nota.id ? `/notas/${nota.id}/editar` : '/notas' %>"
+  >
+    <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+    <div class="campo">
+      <label for="titulo">Título</label>
+      <input
+        id="titulo"
+        name="titulo"
+        type="text"
+        maxlength="200"
+        required
+        autofocus
+        value="<%= nota.titulo %>"
+      >
+    </div>
+    <div class="campo">
+      <label for="conteudo">Conteúdo</label>
+      <textarea
+        id="conteudo"
+        name="conteudo"
+        rows="12"
+        maxlength="10000"
+        required
+      ><%= nota.conteudo %></textarea>
+    </div>
+    <div class="campo">
+      <label for="etiquetas">Etiquetas</label>
+      <input
+        id="etiquetas"
+        name="etiquetas"
+        type="text"
+        maxlength="509"
+        value="<%= Array.isArray(nota.etiquetas) ? nota.etiquetas.join(', ') : nota.etiquetas %>"
+        aria-describedby="ajuda-etiquetas"
+      >
+      <small id="ajuda-etiquetas">Separe as etiquetas por vírgulas (máximo de 10).</small>
+    </div>
+    <label class="caixa-selecao">
+      <input type="checkbox" name="fixada" <%= nota.fixada ? 'checked' : '' %>>
+      Fixar esta nota
+    </label>
+    <div class="acoes-formulario">
+      <a class="botao botao--secundario" href="<%= nota.id ? `/notas/${nota.id}` : '/' %>">
+        Cancelar
+      </a>
+      <button class="botao botao--principal" type="submit">Guardar nota</button>
+    </div>
+  </form>
+</section>
+<%- include('partials/rodape') %>

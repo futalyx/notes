@@ -1,0 +1,100 @@
+<%- include('partials/cabecalho') %>
+<section class="cabecalho-pagina">
+  <div>
+    <p class="sobretitulo">Pasta principal</p>
+    <h1>As minhas notas</h1>
+    <p class="texto-suave"><%= total %> <%= total === 1 ? 'nota' : 'notas' %></p>
+  </div>
+</section>
+
+<form class="filtros" method="get" action="/">
+  <div class="campo campo--cresce">
+    <label for="q">Pesquisar</label>
+    <input
+      id="q"
+      name="q"
+      type="search"
+      maxlength="200"
+      value="<%= procura %>"
+      placeholder="Título ou conteúdo"
+    >
+  </div>
+  <div class="campo">
+    <label for="etiqueta">Etiqueta</label>
+    <select id="etiqueta" name="etiqueta">
+      <option value="">Todas</option>
+      <% etiquetasDisponiveis.forEach((item) => { %>
+        <option value="<%= item %>" <%= item === etiqueta ? 'selected' : '' %>>
+          <%= item %>
+        </option>
+      <% }) %>
+    </select>
+  </div>
+  <button class="botao" type="submit">Filtrar</button>
+  <% if (procura || etiqueta) { %>
+    <a class="botao botao--texto" href="/">Limpar</a>
+  <% } %>
+</form>
+
+<% if (notas.length === 0) { %>
+  <section class="vazio">
+    <h2>Sem notas</h2>
+    <p>
+      <% if (procura || etiqueta) { %>
+        Não existem notas que correspondam aos filtros.
+      <% } else { %>
+        Crie a primeira nota para começar.
+      <% } %>
+    </p>
+    <a class="botao botao--principal" href="/notas/nova">Criar nota</a>
+  </section>
+<% } else { %>
+  <div class="grelha-notas">
+    <% notas.forEach((nota) => { %>
+      <article class="cartao <%= nota.fixada ? 'cartao--fixado' : '' %>">
+        <div class="cartao__cabecalho">
+          <span class="estado-fixacao">
+            <%= nota.fixada ? 'Fixada' : 'Nota' %>
+          </span>
+          <time datetime="<%= nota.atualizada_em.toISOString() %>">
+            <%= new Intl.DateTimeFormat('pt-PT', {
+              dateStyle: 'short',
+              timeStyle: 'short'
+            }).format(nota.atualizada_em) %>
+          </time>
+        </div>
+        <h2><a href="/notas/<%= nota.id %>"><%= nota.titulo %></a></h2>
+        <p class="resumo"><%= nota.conteudo %></p>
+        <% if (nota.etiquetas.length) { %>
+          <div class="etiquetas">
+            <% nota.etiquetas.forEach((item) => { %>
+              <span class="etiqueta"><%= item %></span>
+            <% }) %>
+          </div>
+        <% } %>
+        <div class="acoes-cartao">
+          <a href="/notas/<%= nota.id %>">Abrir</a>
+          <form method="post" action="/notas/<%= nota.id %>/fixar">
+            <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+            <button class="ligacao-botao" type="submit">
+              <%= nota.fixada ? 'Desafixar' : 'Fixar' %>
+            </button>
+          </form>
+        </div>
+      </article>
+    <% }) %>
+  </div>
+
+  <% if (paginas > 1) { %>
+    <nav class="paginacao" aria-label="Paginação das notas">
+      <% paginasVisiveis.forEach((numero) => { %>
+        <a
+          class="<%= numero === pagina ? 'atual' : '' %>"
+          href="/?q=<%= encodeURIComponent(procura) %>&etiqueta=<%= encodeURIComponent(etiqueta) %>&pagina=<%= numero %>"
+          <%= numero === pagina ? 'aria-current="page"' : '' %>
+        ><%= numero %></a>
+      <% }) %>
+    </nav>
+  <% } %>
+<% } %>
+<%- include('partials/rodape') %>

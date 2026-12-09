@@ -1,0 +1,25 @@
+{
+  "name": "gestao-notas",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Aplicação de gestão de notas com Express, EJS e PostgreSQL.",
+  "main": "src/server.js",
+  "engines": {
+    "node": ">=20"
+  },
+  "scripts": {
+    "start": "node src/server.js",
+    "dev": "node --watch src/server.js",
+    "test": "node --test"
+  },
+  "dependencies": {
+    "cookie-parser": "^1.4.7",
+    "dotenv": "^16.4.7",
+    "ejs": "^3.1.10",
+    "express": "^4.21.2",
+    "express-rate-limit": "^7.5.0",
+    "express-validator": "^7.2.1",
+    "helmet": "^8.0.0",
+    "pg": "^8.13.1"
+  }
+}

@@ -1,0 +1,48 @@
+<%- include('partials/cabecalho') %>
+<article class="conteudo-estreito detalhe">
+  <a class="voltar" href="/">← Todas as notas</a>
+  <div class="cabecalho-pagina detalhe__cabecalho">
+    <div>
+      <p class="sobretitulo"><%= nota.fixada ? 'Nota fixada' : 'Nota' %></p>
+      <h1><%= nota.titulo %></h1>
+      <p class="texto-suave">
+        Atualizada em
+        <time datetime="<%= nota.atualizada_em.toISOString() %>">
+          <%= new Intl.DateTimeFormat('pt-PT', {
+            dateStyle: 'long',
+            timeStyle: 'short'
+          }).format(nota.atualizada_em) %>
+        </time>
+      </p>
+    </div>
+  </div>
+
+  <div class="conteudo-nota"><%= nota.conteudo %></div>
+
+  <% if (nota.etiquetas.length) { %>
+    <div class="etiquetas">
+      <% nota.etiquetas.forEach((etiqueta) => { %>
+        <span class="etiqueta"><%= etiqueta %></span>
+      <% }) %>
+    </div>
+  <% } %>
+
+  <div class="acoes-detalhe">
+    <a class="botao botao--principal" href="/notas/<%= nota.id %>/editar">Editar</a>
+    <form method="post" action="/notas/<%= nota.id %>/fixar">
+      <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+      <button class="botao botao--secundario" type="submit">
+        <%= nota.fixada ? 'Desafixar' : 'Fixar' %>
+      </button>
+    </form>
+    <form method="post" action="/notas/<%= nota.id %>/apagar">
+      <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+      <button
+        class="botao botao--perigo"
+        type="submit"
+        data-confirmar="Tem a certeza de que pretende apagar esta nota?"
+      >Apagar</button>
+    </form>
+  </div>
+</article>
+<%- include('partials/rodape') %>
