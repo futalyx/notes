@@ -22,6 +22,7 @@ async function list(req, res) {
   const filtros = matchedData(req, { locations: ['query'] });
   const pagina = filtros.pagina || 1;
   const resultado = await notas.listNotes({
+    utilizadorId: req.session.utilizador.id,
     procura: filtros.q || '',
     etiqueta: filtros.etiqueta || '',
     pagina
@@ -43,7 +44,7 @@ async function show(req, res) {
     return;
   }
 
-  const nota = await notas.getNote(req.params.id);
+  const nota = await notas.getNote(req.params.id, req.session.utilizador.id);
   if (!nota) {
     return res.status(404).json({ erro: 'A nota não existe.' });
   }
@@ -55,7 +56,10 @@ async function create(req, res) {
     return;
   }
 
-  const nota = await notas.createNote(matchedData(req, { locations: ['body'] }));
+  const nota = await notas.createNote(
+    matchedData(req, { locations: ['body'] }),
+    req.session.utilizador.id
+  );
   return res.status(201).location(`/api/notas/${nota.id}`).json(nota);
 }
 
@@ -66,7 +70,8 @@ async function update(req, res) {
 
   const nota = await notas.updateNote(
     req.params.id,
-    matchedData(req, { locations: ['body'] })
+    matchedData(req, { locations: ['body'] }),
+    req.session.utilizador.id
   );
   if (!nota) {
     return res.status(404).json({ erro: 'A nota não existe.' });
@@ -79,7 +84,7 @@ async function remove(req, res) {
     return;
   }
 
-  if (!(await notas.deleteNote(req.params.id))) {
+  if (!(await notas.deleteNote(req.params.id, req.session.utilizador.id))) {
     return res.status(404).json({ erro: 'A nota não existe.' });
   }
   return res.status(204).end();

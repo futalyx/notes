@@ -37,6 +37,12 @@ if (isProduction && (!process.env.CSRF_SECRET || process.env.CSRF_SECRET.length 
   );
 }
 
+if (isProduction && (!process.env.SESSION_SECRET || process.env.SESSION_SECRET.length < 32)) {
+  throw new Error(
+    'Em produção, SESSION_SECRET é obrigatório e deve ter pelo menos 32 caracteres.'
+  );
+}
+
 module.exports = {
   database,
   hasDatabaseConfig,
@@ -44,6 +50,9 @@ module.exports = {
   port,
   csrfSecret:
     process.env.CSRF_SECRET ||
+    crypto.randomBytes(32).toString('hex'),
+  sessionSecret:
+    process.env.SESSION_SECRET ||
     crypto.randomBytes(32).toString('hex'),
   viewsPath: path.join(__dirname, 'views'),
   publicPath: path.join(__dirname, '..', 'public')

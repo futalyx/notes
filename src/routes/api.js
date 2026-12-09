@@ -5,6 +5,7 @@ const asyncHandler = require('../utils/async-handler');
 
 const router = express.Router();
 
+router.get('/csrf', (req, res) => res.json({ csrfToken: req.csrfToken() }));
 router.get('/notas', listRules, asyncHandler(controller.list));
 router.get('/notas/:id', idRules, asyncHandler(controller.show));
 router.post('/notas', noteBodyRules, asyncHandler(controller.create));

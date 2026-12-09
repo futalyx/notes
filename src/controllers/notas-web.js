@@ -47,11 +47,12 @@ async function list(req, res) {
   const pagina = filtros.pagina || 1;
   const [resultado, etiquetasDisponiveis] = await Promise.all([
     notas.listNotes({
+      utilizadorId: req.session.utilizador.id,
       procura: filtros.q || '',
       etiqueta: filtros.etiqueta || '',
       pagina
     }),
-    notas.listTags()
+    notas.listTags(req.session.utilizador.id)
   ]);
 
   const idCriado = req.cookies[COOKIE_NOTA_CRIADA];
@@ -104,7 +105,7 @@ async function show(req, res, next) {
     });
   }
 
-  const nota = await notas.getNote(req.params.id);
+  const nota = await notas.getNote(req.params.id, req.session.utilizador.id);
   if (!nota) {
     return next(criarErroNaoEncontrado());
   }
@@ -125,7 +126,10 @@ async function create(req, res) {
     });
   }
 
-  const nota = await notas.createNote(matchedData(req, { locations: ['body'] }));
+  const nota = await notas.createNote(
+    matchedData(req, { locations: ['body'] }),
+    req.session.utilizador.id
+  );
   res.cookie(COOKIE_NOTA_CRIADA, String(nota.id), {
     httpOnly: true,
     sameSite: 'lax',
@@ -144,7 +148,7 @@ async function editForm(req, res, next) {
     });
   }
 
-  const nota = await notas.getNote(req.params.id);
+  const nota = await notas.getNote(req.params.id, req.session.utilizador.id);
   if (!nota) {
     return next(criarErroNaoEncontrado());
   }
@@ -158,7 +162,7 @@ async function editForm(req, res, next) {
 }
 
 async function update(req, res, next) {
-  const notaExistente = await notas.getNote(req.params.id);
+  const notaExistente = await notas.getNote(req.params.id, req.session.utilizador.id);
   if (!notaExistente) {
     return next(criarErroNaoEncontrado());
   }
@@ -174,8 +178,10 @@ async function update(req, res, next) {
 
   const nota = await notas.updateNote(
     req.params.id,
-    matchedData(req, { locations: ['body'] })
+    matchedData(req, { locations: ['body'] }),
+    req.session.utilizador.id
   );
+  if (!nota) return next(criarErroNaoEncontrado());
   return res.redirect(`/notas/${nota.id}`);
 }
 
@@ -187,7 +193,7 @@ async function remove(req, res, next) {
     });
   }
 
-  if (!(await notas.deleteNote(req.params.id))) {
+  if (!(await notas.deleteNote(req.params.id, req.session.utilizador.id))) {
     return next(criarErroNaoEncontrado());
   }
   return res.redirect('/');
@@ -201,12 +207,13 @@ async function togglePinned(req, res, next) {
     });
   }
 
-  const nota = await notas.getNote(req.params.id);
+  const nota = await notas.getNote(req.params.id, req.session.utilizador.id);
   if (!nota) {
     return next(criarErroNaoEncontrado());
   }
 
-  await notas.setPinned(req.params.id, !nota.fixada);
+  const atualizada = await notas.setPinned(req.params.id, !nota.fixada, req.session.utilizador.id);
+  if (!atualizada) return next(criarErroNaoEncontrado());
   return res.redirect(req.get('referer')?.startsWith(req.protocol + '://' + req.get('host'))
     ? req.get('referer')
     : '/');

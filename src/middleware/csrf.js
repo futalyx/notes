@@ -51,6 +51,7 @@ function csrfProtection(req, res, next) {
   }
 
   req.csrfToken = () => token;
+  res.locals.csrfToken = token;
 
   if (!['POST', 'PUT', 'PATCH', 'DELETE'].includes(req.method)) {
     return next();

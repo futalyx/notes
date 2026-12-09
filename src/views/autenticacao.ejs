@@ -1,0 +1,45 @@
+<%- include('partials/cabecalho') %>
+<section class="autenticacao">
+  <div class="autenticacao__intro">
+    <p class="sobretitulo">O seu espaço pessoal</p>
+    <h1>As boas ideias merecem um lugar.</h1>
+    <p>Guarde, organize e encontre as suas notas sempre que precisar.</p>
+  </div>
+  <div class="autenticacao__cartao">
+    <p class="sobretitulo"><%= modo === 'registo' ? 'Começar' : 'Bem-vindo de volta' %></p>
+    <h2><%= modo === 'registo' ? 'Criar conta' : 'Iniciar sessão' %></h2>
+    <p class="texto-suave">
+      <%= modo === 'registo' ? 'Crie um espaço privado para as suas notas.' : 'Entre para aceder às suas notas.' %>
+    </p>
+    <% if (erros.length) { %>
+      <div class="alerta alerta--erro" role="alert">
+        <ul>
+          <% erros.forEach((erro) => { %><li><%= erro.msg %></li><% }) %>
+        </ul>
+      </div>
+    <% } %>
+    <form class="autenticacao__formulario" method="post" action="<%= modo === 'registo' ? '/registar' : '/entrar' %>">
+      <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+      <div class="campo">
+        <label for="email">Email</label>
+        <input id="email" name="email" type="email" maxlength="254" autocomplete="email" required autofocus value="<%= email %>">
+      </div>
+      <div class="campo">
+        <label for="palavra_passe">Palavra-passe</label>
+        <input id="palavra_passe" name="palavra_passe" type="password" maxlength="128" <%= modo === 'registo' ? 'minlength="12"' : '' %> autocomplete="<%= modo === 'registo' ? 'new-password' : 'current-password' %>" required>
+        <% if (modo === 'registo') { %><small>Use pelo menos 12 caracteres.</small><% } %>
+      </div>
+      <button class="botao botao--principal" type="submit">
+        <%= modo === 'registo' ? 'Criar conta' : 'Entrar' %>
+      </button>
+    </form>
+    <p class="autenticacao__alternativa">
+      <% if (modo === 'registo') { %>
+        Já tem conta? <a href="/entrar">Iniciar sessão</a>
+      <% } else { %>
+        Ainda não tem conta? <a href="/registar">Criar conta</a>
+      <% } %>
+    </p>
+  </div>
+</section>
+<%- include('partials/rodape') %>

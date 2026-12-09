@@ -1,10 +1,11 @@
 <%- include('partials/cabecalho') %>
-<section class="cabecalho-pagina">
+<section class="cabecalho-pagina lista__cabecalho">
   <div>
-    <p class="sobretitulo">Pasta principal</p>
+    <p class="sobretitulo">O seu espaço pessoal</p>
     <h1>As minhas notas</h1>
-    <p class="texto-suave"><%= total %> <%= total === 1 ? 'nota' : 'notas' %></p>
+    <p class="texto-suave">Tudo o que importa, num só lugar.</p>
   </div>
+  <span class="contador-notas"><%= total %> <%= total === 1 ? 'nota' : 'notas' %></span>
 </section>
 
 <% if (notaCriadaId) { %>
@@ -64,8 +65,8 @@
     <% notas.forEach((nota) => { %>
       <article class="cartao <%= nota.fixada ? 'cartao--fixado' : '' %> <%= String(nota.id) === notaCriadaId ? 'cartao--criado' : '' %>">
         <div class="cartao__cabecalho">
-          <span class="estado-fixacao">
-            <%= nota.fixada ? 'Fixada' : 'Nota' %>
+          <span class="estado-fixacao <%= nota.fixada ? 'estado-fixacao--ativa' : '' %>">
+            <%= nota.fixada ? '● Fixada' : 'Nota' %>
           </span>
           <time datetime="<%= nota.atualizada_em.toISOString() %>">
             <%= new Intl.DateTimeFormat('pt-PT', {
@@ -84,10 +85,10 @@
           </div>
         <% } %>
         <div class="acoes-cartao">
-          <a href="/notas/<%= nota.id %>">Abrir</a>
+          <a href="/notas/<%= nota.id %>" aria-label="Abrir nota: <%= nota.titulo %>">Abrir nota →</a>
           <form method="post" action="/notas/<%= nota.id %>/fixar">
             <input type="hidden" name="_csrf" value="<%= csrfToken %>">
-            <button class="ligacao-botao" type="submit">
+            <button class="ligacao-botao" type="submit" aria-label="<%= nota.fixada ? 'Desafixar' : 'Fixar' %> nota: <%= nota.titulo %>">
               <%= nota.fixada ? 'Desafixar' : 'Fixar' %>
             </button>
           </form>

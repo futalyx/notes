@@ -10,8 +10,20 @@
   <body>
     <header class="barra">
       <div class="container barra__conteudo">
-        <a class="marca" href="/">Gestão de Notas</a>
-        <a class="botao botao--principal" href="/notas/nova">Nova nota</a>
+        <a class="marca" href="/">
+          <span class="marca__simbolo" aria-hidden="true">N</span>
+          <span>As minhas notas</span>
+        </a>
+        <% if (typeof utilizador !== 'undefined' && utilizador) { %>
+          <nav class="barra__acoes" aria-label="Conta">
+            <span class="conta-email"><%= utilizador.email %></span>
+            <a class="botao botao--principal" href="/notas/nova">+ Nova nota</a>
+            <form method="post" action="/sair">
+              <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+              <button class="botao botao--secundario" type="submit">Sair</button>
+            </form>
+          </nav>
+        <% } %>
       </div>
     </header>
     <main class="container">

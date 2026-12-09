@@ -21,6 +21,13 @@ if (pool) {
 }
 
 const schemaSql = `
+  CREATE TABLE IF NOT EXISTS utilizadores (
+    id BIGSERIAL PRIMARY KEY,
+    email VARCHAR(254) NOT NULL UNIQUE,
+    palavra_passe_hash TEXT NOT NULL,
+    criada_em TIMESTAMPTZ NOT NULL DEFAULT NOW()
+  );
+
   CREATE TABLE IF NOT EXISTS notas (
     id BIGSERIAL PRIMARY KEY,
     titulo VARCHAR(200) NOT NULL,
@@ -30,6 +37,17 @@ const schemaSql = `
     criada_em TIMESTAMPTZ NOT NULL DEFAULT NOW(),
     atualizada_em TIMESTAMPTZ NOT NULL DEFAULT NOW()
   );
+
+  ALTER TABLE notas
+    ADD COLUMN IF NOT EXISTS utilizador_id BIGINT REFERENCES utilizadores(id);
+
+  CREATE TABLE IF NOT EXISTS sessoes (
+    sid VARCHAR NOT NULL PRIMARY KEY,
+    sess JSON NOT NULL,
+    expire TIMESTAMPTZ NOT NULL
+  );
+
+  CREATE INDEX IF NOT EXISTS sessoes_expire_idx ON sessoes (expire);
 `;
 
 async function query(texto, parametros = []) {
@@ -42,6 +60,34 @@ async function query(texto, parametros = []) {
   return pool.query(texto, parametros);
 }
 
+async function transaction(operacao) {
+  if (!pool) {
+    const erro = new Error('A base de dados não está configurada.');
+    erro.code = 'BD_NAO_CONFIGURADA';
+    throw erro;
+  }
+  const cliente = await pool.connect();
+  try {
+    await cliente.query('BEGIN');
+    const resultado = await operacao(cliente);
+    await cliente.query('COMMIT');
+    return resultado;
+  } catch (erro) {
+    try {
+      await cliente.query('ROLLBACK');
+    } catch (erroRollback) {
+      console.error('[bd] Falha ao reverter transação:', erroRollback.message);
+    }
+    throw erro;
+  } finally {
+    cliente.release();
+  }
+}
+
+async function migrar(cliente) {
+  await cliente.query(schemaSql);
+}
+
 async function initializeDatabase() {
   if (schemaReady) {
     return true;
@@ -52,9 +98,9 @@ async function initializeDatabase() {
   }
 
   migrationInProgress = (async () => {
-    await query(schemaSql);
+    await migrar({ query });
     schemaReady = true;
-    console.log('[bd] Tabela "notas" disponível.');
+    console.log('[bd] Tabelas de notas, utilizadores e sessões disponíveis.');
     return true;
   })()
     .catch((erro) => {
@@ -88,5 +134,8 @@ module.exports = {
   checkDatabase,
   closeDatabase,
   initializeDatabase,
-  query
+  migrar,
+  pool,
+  query,
+  transaction
 };

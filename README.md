@@ -34,8 +34,8 @@ base de dados PostgreSQL, sem ORM.
    `DATABASE_URL` no `.env`. Em alternativa, pode definir `DB_HOST`, `DB_PORT`,
    `DB_NAME`, `DB_USER` e `DB_PASSWORD`.
 
-4. Altere `CSRF_SECRET` para um valor longo e aleatório, inclusive em testes de
-   produção.
+4. Configure `CSRF_SECRET` e `SESSION_SECRET` com valores distintos, longos e
+   aleatórios. Em produção, cada um deve ter pelo menos 32 caracteres.
 
 5. Arranque:
 
@@ -43,12 +43,21 @@ base de dados PostgreSQL, sem ORM.
    npm start
    ```
 
-6. Abra `http://localhost:3000`.
+6. Abra `http://localhost:3000` e crie uma conta.
 
 No arranque, a aplicação executa `CREATE TABLE IF NOT EXISTS`. Não é necessário
-um script manual de migração. Se o PostgreSQL estiver temporariamente
+um script manual de migração. São criadas as tabelas de utilizadores e sessões
+e acrescentado o proprietário às notas existentes. Se o PostgreSQL estiver temporariamente
 indisponível, o servidor continua a arrancar e tenta preparar novamente a
-tabela a cada 30 segundos.
+esquema a cada 30 segundos.
+
+**Importante ao atualizar uma instalação existente:** as notas que ainda não
+têm proprietário são atribuídas ao primeiro utilizador registado. Faça uma
+cópia de segurança e, antes de disponibilizar o registo publicamente,
+registe imediatamente a conta que deverá receber essas notas. Qualquer pessoa
+que se registe primeiro poderá recebê-las. As notas criadas depois são
+privadas da respetiva conta. A aplicação não inclui recuperação de
+palavra-passe nem verificação de email.
 
 ### Criar a base de dados local
 
@@ -86,20 +95,21 @@ os caracteres especiais do utilizador e da palavra-passe para utilização em UR
 
 ## Rotas principais
 
-- Interface: `/`, `/notas/nova` e `/notas/:id`;
+- Autenticação: `/entrar`, `/registar` e `POST /sair`;
+- Interface: `/`, `/notas/nova` e `/notas/:id` (requer sessão);
 - API: `GET|POST /api/notas` e `GET|PUT|DELETE /api/notas/:id`;
 - Diagnóstico: `GET /health`.
 
 Ao criar uma nota na interface, a aplicação regressa à lista e apresenta uma
 confirmação com uma ligação para a nota criada.
 
-Exemplo de criação por API:
-
-```bash
-curl -X POST http://localhost:3000/api/notas \
-  -H "Content-Type: application/json" \
-  -d '{"titulo":"Teste","conteudo":"Uma nota","etiquetas":["pessoal"],"fixada":false}'
-```
+A API usa a mesma sessão da interface. Um cliente deve obter o formulário em
+`GET /entrar`, conservar o cookie CSRF, enviar o formulário com o respetivo
+campo `_csrf` e manter o cookie de sessão recebido. Após autenticação,
+`GET /api/csrf` devolve `{ "csrfToken": "..." }`. Em pedidos `POST`, `PUT` e
+`DELETE` da API, envie esse valor no cabeçalho `X-CSRF-Token` e conserve ambos
+os cookies. Pedidos sem sessão recebem HTTP 401; pedidos de escrita sem token
+CSRF válido recebem HTTP 403. Os cookies são credenciais: não os partilhe.
 
 ## Deploy no SiteGround
 
@@ -134,6 +144,7 @@ Defina as variáveis no Node.js Project, nunca num ficheiro `.env` versionado:
 | `PORT` | Porta atribuída/solicitada pelo painel SiteGround |
 | `DATABASE_URL` | URL de ligação completa do PostgreSQL criado |
 | `CSRF_SECRET` | Segredo aleatório, com pelo menos 32 caracteres |
+| `SESSION_SECRET` | Segredo aleatório diferente, com pelo menos 32 caracteres |
 
 Em vez de `DATABASE_URL`, pode definir em separado `DB_HOST`, `DB_PORT`,
 `DB_NAME`, `DB_USER` e `DB_PASSWORD`. Reinicie o serviço depois de alterar
@@ -147,7 +158,7 @@ HTTPS recebido através do proxy do SiteGround.
 1. Inicie o deploy pelo painel.
 2. Consulte o log de instalação e de arranque. Deve aparecer:
    `[arranque] Gestão de Notas disponível...`.
-3. Verifique também `[bd] Tabela "notas" disponível.`.
+3. Verifique também `[bd] Tabelas de notas, utilizadores e sessões disponíveis.`.
 4. Abra `https://o-seu-dominio/health`.
 
 Uma resposta saudável tem HTTP 200 e um corpo semelhante a:
@@ -190,8 +201,11 @@ serviço.
 - [ ] `PORT` corresponde ao valor esperado pelo SiteGround.
 - [ ] As credenciais PostgreSQL estão apenas nas variáveis de ambiente.
 - [ ] `CSRF_SECRET` é longo, aleatório e diferente do exemplo.
+- [ ] `SESSION_SECRET` é longo, aleatório e diferente de `CSRF_SECRET`.
 - [ ] O log confirma que a tabela `notas` foi preparada.
 - [ ] `/health` responde com HTTP 200 e `base_dados_ok: true`.
+- [ ] A primeira conta pretendida foi registada e recebeu as notas existentes.
+- [ ] Uma segunda conta não consegue consultar nem alterar notas da primeira.
 - [ ] Criar, abrir, editar, fixar, pesquisar e apagar uma nota funciona.
 - [ ] A API responde corretamente aos cinco endpoints pedidos.
 - [ ] HTTPS está ativo e os recursos estáticos carregam sem erros de CSP.
@@ -200,10 +214,14 @@ serviço.
 
 ## Segurança e operação
 
-As consultas usam parâmetros do `pg`, os inputs são validados e sanitizados, a
-interface usa proteção CSRF e os cabeçalhos de segurança são aplicados por
-Helmet. EJS escapa valores por predefinição. Existem limites de pedidos para a
-API e para os envios de formulários.
+As consultas usam parâmetros do `pg`, os inputs são validados e sanitizados, e
+as palavras-passe são guardadas como hashes `scrypt` com sais aleatórios. As
+sessões são guardadas no PostgreSQL; os cookies usam `HttpOnly`, `SameSite` e
+`Secure` em produção. A interface e a API usam proteção CSRF e os cabeçalhos
+de segurança são aplicados por Helmet. EJS escapa valores por predefinição.
+Existem limites de pedidos para a API, autenticação e formulários. As respostas
+dinâmicas usam `Cache-Control: no-store` para evitar que um proxy apresente
+dados de outro utilizador ou respostas desatualizadas.
 
 Não guarde ficheiros persistentes dentro da pasta da aplicação. Em cada deploy,
 essa pasta pode ser recriada; apenas o PostgreSQL deve conter os dados.
