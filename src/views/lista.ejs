@@ -7,6 +7,13 @@
   </div>
 </section>
 
+<% if (notaCriadaId) { %>
+  <div class="alerta alerta--sucesso" role="status">
+    <span>Nota criada com sucesso.</span>
+    <a href="/notas/<%= notaCriadaId %>">Ver nota</a>
+  </div>
+<% } %>
+
 <form class="filtros" method="get" action="/">
   <div class="campo campo--cresce">
     <label for="q">Pesquisar</label>
@@ -46,12 +53,16 @@
         Crie a primeira nota para começar.
       <% } %>
     </p>
-    <a class="botao botao--principal" href="/notas/nova">Criar nota</a>
+    <% if (procura || etiqueta) { %>
+      <a class="botao botao--secundario" href="/">Limpar filtros</a>
+    <% } else { %>
+      <a class="botao botao--principal" href="/notas/nova">Criar nota</a>
+    <% } %>
   </section>
 <% } else { %>
   <div class="grelha-notas">
     <% notas.forEach((nota) => { %>
-      <article class="cartao <%= nota.fixada ? 'cartao--fixado' : '' %>">
+      <article class="cartao <%= nota.fixada ? 'cartao--fixado' : '' %> <%= String(nota.id) === notaCriadaId ? 'cartao--criado' : '' %>">
         <div class="cartao__cabecalho">
           <span class="estado-fixacao">
             <%= nota.fixada ? 'Fixada' : 'Nota' %>

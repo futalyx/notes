@@ -4,6 +4,7 @@
     <div>
       <a class="voltar" href="<%= nota.id ? `/notas/${nota.id}` : '/' %>">← Voltar</a>
       <h1><%= nota.id ? 'Editar nota' : 'Nova nota' %></h1>
+      <p class="texto-suave">O título e o conteúdo são obrigatórios.</p>
     </div>
   </div>
 
@@ -34,7 +35,9 @@
         required
         autofocus
         value="<%= nota.titulo %>"
+        aria-describedby="ajuda-titulo"
       >
+      <small id="ajuda-titulo">Até 200 caracteres.</small>
     </div>
     <div class="campo">
       <label for="conteudo">Conteúdo</label>
@@ -44,7 +47,9 @@
         rows="12"
         maxlength="10000"
         required
+        aria-describedby="ajuda-conteudo"
       ><%= nota.conteudo %></textarea>
+      <small id="ajuda-conteudo">Até 10 000 caracteres.</small>
     </div>
     <div class="campo">
       <label for="etiquetas">Etiquetas</label>

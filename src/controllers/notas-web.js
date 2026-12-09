@@ -1,5 +1,8 @@
 const { matchedData, validationResult } = require('express-validator');
+const config = require('../config');
 const notas = require('../services/notas');
+
+const COOKIE_NOTA_CRIADA = 'nota_criada';
 
 function criarErroNaoEncontrado() {
   const erro = new Error('A nota não existe.');
@@ -51,6 +54,11 @@ async function list(req, res) {
     notas.listTags()
   ]);
 
+  const idCriado = req.cookies[COOKIE_NOTA_CRIADA];
+  if (idCriado) {
+    res.clearCookie(COOKIE_NOTA_CRIADA, { path: '/' });
+  }
+
   if (pagina > resultado.paginas && resultado.total > 0) {
     return res.redirect(
       `/?${new URLSearchParams({
@@ -71,6 +79,9 @@ async function list(req, res) {
     procura: filtros.q || '',
     etiqueta: filtros.etiqueta || '',
     etiquetasDisponiveis,
+    notaCriadaId: typeof idCriado === 'string' && /^[1-9]\d{0,18}$/.test(idCriado)
+      ? idCriado
+      : null,
     csrfToken: req.csrfToken()
   });
 }
@@ -115,7 +126,14 @@ async function create(req, res) {
   }
 
   const nota = await notas.createNote(matchedData(req, { locations: ['body'] }));
-  return res.redirect(`/notas/${nota.id}`);
+  res.cookie(COOKIE_NOTA_CRIADA, String(nota.id), {
+    httpOnly: true,
+    sameSite: 'lax',
+    secure: config.isProduction,
+    maxAge: 60 * 1000,
+    path: '/'
+  });
+  return res.redirect(303, '/');
 }
 
 async function editForm(req, res, next) {

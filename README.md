@@ -90,6 +90,9 @@ os caracteres especiais do utilizador e da palavra-passe para utilização em UR
 - API: `GET|POST /api/notas` e `GET|PUT|DELETE /api/notas/:id`;
 - Diagnóstico: `GET /health`.
 
+Ao criar uma nota na interface, a aplicação regressa à lista e apresenta uma
+confirmação com uma ligação para a nota criada.
+
 Exemplo de criação por API:
 
 ```bash

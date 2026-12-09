@@ -207,6 +207,11 @@ textarea {
   padding-top: 19px;
 }
 
+.cartao--criado {
+  outline: 2px solid #2e7d59;
+  outline-offset: 2px;
+}
+
 .cartao__cabecalho,
 .acoes-cartao,
 .acoes-detalhe,
@@ -340,6 +345,22 @@ textarea {
   border: 1px solid #e4b9b9;
   background: #fff0f0;
   color: #852323;
+}
+
+.alerta--sucesso {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 8px 16px;
+  border: 1px solid #a9d8bd;
+  background: #eaf7ee;
+  color: #195b39;
+  font-weight: 700;
+}
+
+.alerta--sucesso a {
+  color: #195b39;
 }
 
 .paginacao {
